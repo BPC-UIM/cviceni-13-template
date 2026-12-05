@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Cviceni 13: vlastni blok ---
+# Vystupni grafy (graphs/) a ulozene modely (models/, np.savez -> .npz) vznikaji
+# za behu a do repozitare se nekomituji; prazdne adresare drzi .gitkeep.
+graphs/*.png
+!graphs/.gitkeep
+models/*.npz
+!models/.gitkeep
+
+# Reseni pro vyucujiciho -- nikdy do repozitare se zadanim
+reseni/
+priklady_13_reseni.md
+
+# Podkladove dokumenty autora (nejsou soucasti cviceni)
+cviceni_13_build_plan.md
+cviceni_13_osnova.md
+konfigurator_cviceni.md
+
+.vscode/
+.claude/

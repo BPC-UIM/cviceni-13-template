@@ -1,0 +1,25 @@
+paths:                        # vystupy, relativne ke koreni repozitare
+  graphs_dir: graphs          # vystupni grafy (.png)
+  models_dir: models          # ulozene modely (np.savez -> .npz)
+
+data:
+  test_size: 0.3              # podil testovacich vzorku (stratifikovane rozdeleni)
+  iris_features:              # presne DVA priznaky kosatcu pro 2D cast A
+    - petal length (cm)       # dalsi moznosti: sepal length (cm), sepal width (cm)
+    - petal width (cm)
+
+nbc:                          # naivni Bayes
+  likelihood: gaussian        # strategie p(x | c) pro make_likelihood (registr: gaussian)
+  var_smoothing: 1.0e-9       # k rozptylum se pricita var_smoothing * max rozptyl priznaku
+
+compare:                      # diskriminativni modely ze scikit-learn (faze B3)
+  svm_c: 1.0                  # regularizace RBF SVM (sklearn.svm.SVC)
+  mlp_hidden: [32]            # pocty neuronu skrytych vrstev MLP
+  mlp_max_iter: 1000          # nejvyssi pocet epoch MLP
+
+diagnostics:                  # prahy kontrol, ktere pipeline vypisuje
+  sklearn_tolerance: 1.0e-8   # max |vlastni - sklearn| u parametru a log P(c) + log p(x|c)
+  load_tolerance: 1.0e-12     # max |P(c|x) puvodniho - nacteneho modelu|
+  baseline_margin: 0.05       # model musi prekonat accuracy baseline alespon o tolik
+
+seed: 42                      # seed rozdeleni dat a srovnavanych modelu (>= 0)
