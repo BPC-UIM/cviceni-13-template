@@ -11,8 +11,9 @@ Obrazky:
   bayes_1d_prior.png       -- Bayesovo pravidlo v 1D a posun hranice priorem
   naivni_vs_plna_kov.png   -- elipsa naivniho Bayese vs. plna kovariance (versicolor)
   base_rate_screening.png  -- 1000 osob: prevalence 2 %, Se 95 %, Sp 90 %
-  vybaveni_vzorku.png      -- klasifikace jednoho noveho kosatce: vysky Gaussovek,
-                              soucet logaritmu, argmax a normalizace
+  vybaveni_1_hustoty.png   -- vybaveni noveho kosatce, krok 1: vysky Gaussovek p(x_f | c)
+  vybaveni_2_kopce.png     -- krok 2: soucin = vyska 2D kopce P(c) p(x | c)
+  vybaveni_3_vypocet.png   -- kroky 3-5: soucet logaritmu, argmax, normalizace
 """
 
 from __future__ import annotations
@@ -230,15 +231,12 @@ def inference_walkthrough() -> None:
     pred = int(np.argmax(jll))
     fav = lp.argmax(axis=0)
 
-    fig = plt.figure(figsize=(15.5, 6.0))
-    gs = fig.add_gridspec(2, 3, width_ratios=[1.0, 1.0, 1.4], hspace=0.65, wspace=0.28)
-    fig.suptitle(f"Vybavení nového kosatce x = ({_fmt(x0[0], 1)}; {_fmt(x0[1], 1)}) cm: "
-                 "výšky Gaussových křivek → součet logaritmů → argmax", color=TEXT,
-                 fontsize=12.5, y=1.0)
+    xs_lbl = ("x₁", "x₂")
+    title_x = f"x = ({_fmt(x0[0], 1)}; {_fmt(x0[1], 1)}) cm"
 
-    # Vlevo: jedna osa na priznak, body ve vysce krivek v hodnote vzorku.
-    for f in range(2):
-        ax = fig.add_subplot(gs[f, 0])
+    # Krok 1: jedna osa na priznak, body ve vysce krivek v hodnote vzorku.
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 3.9))
+    for f, ax in enumerate(axes):
         xs = np.linspace(x_all[:, f].min() - 0.3, x_all[:, f].max() + 0.3, 600)
         for c in range(k):
             dens = norm.pdf(xs, mu[c, f], np.sqrt(var[c, f]))
@@ -249,22 +247,26 @@ def inference_walkthrough() -> None:
                        zorder=5)
         ax.axvline(x0[f], color=TEXT, linewidth=1.0, linestyle="--", zorder=1)
         ax.set_xlabel(feats[f])
-        ax.set_ylabel(f"p(x{'₁₂'[f]} | c)")
-        ax.set_title(f"x{'₁₂'[f]} = {_fmt(x0[f], 1)}: nejvýše leží {names[fav[f]]}",
+        ax.set_ylabel(f"p({xs_lbl[f]} | c)")
+        ax.set_title(f"{xs_lbl[f]} = {_fmt(x0[f], 1)}: nejvýše leží {names[fav[f]]}",
                      fontsize=10, loc="left")
         ax.legend(loc="upper left", bbox_to_anchor=(0.2 if f == 0 else 0.55, 1.0),
-                  fontsize=8.5, title=f"výška v x{'₁₂'[f]}", title_fontsize=8.5,
+                  fontsize=8.5, title=f"výška v {xs_lbl[f]}", title_fontsize=8.5,
                   frameon=True, facecolor=SURFACE, edgecolor="none", framealpha=1.0)
+    fig.suptitle(f"Krok 1 – nový kosatec {title_x}: výška Gaussovy křivky každé třídy "
+                 "v hodnotě příznaku", color=TEXT, fontsize=11.5)
+    fig.tight_layout()
+    _save(fig, "vybaveni_1_hustoty.png")
 
-    # Uprostred: vrstevnice kopcu P(c) p(x | c), carkovane ve vysce vzorku.
-    ax = fig.add_subplot(gs[:, 1])
+    # Krok 2: vrstevnice kopcu P(c) p(x | c), carkovane ve vysce vzorku.
+    fig, ax = plt.subplots(figsize=(8.0, 5.4))
     g0 = np.linspace(0.5, 7.5, 300)
     g1 = np.linspace(-0.2, 2.8, 300)
     gx, gy = np.meshgrid(g0, g1)
     for c in range(k):
         z = (np.log(prior[c]) + norm.logpdf(gx, mu[c, 0], np.sqrt(var[c, 0]))
              + norm.logpdf(gy, mu[c, 1], np.sqrt(var[c, 1])))
-        ax.scatter(x_all[y_all == c, 0], x_all[y_all == c, 1], s=10, color=colors[c],
+        ax.scatter(x_all[y_all == c, 0], x_all[y_all == c, 1], s=12, color=colors[c],
                    alpha=0.35, edgecolor="none")
         ax.contour(gx, gy, z, levels=z.max() - np.array([4.5, 2.0, 0.5]), colors=colors[c],
                    linewidths=(0.7, 1.0, 1.3), linestyles="solid")
@@ -272,49 +274,60 @@ def inference_walkthrough() -> None:
             ax.contour(gx, gy, z, levels=[jll[c]], colors=colors[c], linewidths=2.0,
                        linestyles="--")
     ax.scatter([x0[0]], [x0[1]], marker="*", s=260, color=TEXT, zorder=6)
-    ax.annotate(f"nový vzorek x\npredikce: {names[pred]}", x0, xytext=(30, -60),
+    ax.annotate(f"nový vzorek x\npredikce: {names[pred]}", x0, xytext=(40, -70),
                 textcoords="offset points", fontsize=9.5, color=TEXT, ha="center",
                 va="top", arrowprops=dict(arrowstyle="-", color=TEXT, linewidth=0.8))
+    ax.legend(handles=[Line2D([], [], color=colors[c], linewidth=1.5, label=names[c])
+                       for c in range(k)]
+              + [Line2D([], [], color=MUTED, linewidth=2.0, linestyle="--",
+                        label="vrstevnice ve výšce vzorku")], loc="upper left", fontsize=9)
     ax.set_xlabel(feats[0])
     ax.set_ylabel(feats[1])
-    ax.set_title("Součin = výška 2D „kopce“ P(c)·p(x | c) v bodě x\n"
-                 "(čárkovaně vrstevnice procházející vzorkem)", fontsize=10, loc="left")
+    ax.set_title("Krok 2 – součin p(x₁ | c)·p(x₂ | c) je výška 2D „kopce“ třídy v bodě x\n"
+                 "(plné vrstevnice: kopce tříd, elipsy rovnoběžné s osami)",
+                 fontsize=11, loc="left")
+    fig.tight_layout()
+    _save(fig, "vybaveni_2_kopce.png")
 
-    # Vpravo: tabulka logaritmu, jll a P(c | x).
-    ax = fig.add_subplot(gs[:, 2])
+    # Kroky 3-5: tabulka logaritmu, jll, argmax a P(c | x).
+    fig, ax = plt.subplots(figsize=(11.5, 3.6))
     ax.axis("off")
     ax.grid(False)
-    header = ["třída", "log\np(x₁|c)", "log\np(x₂|c)", "log\nP(c)", "jll\n(součet)", "P(c|x)"]
-    xs_col = [0.0, 0.33, 0.5, 0.64, 0.8, 1.0]       # trida vlevo, cisla zarovnana vpravo
+    header = ["třída", "log p(x₁ | c)", "log p(x₂ | c)", "log P(c)", "jll (součet)",
+              "P(c | x)"]
+    xs_col = [0.0, 0.3, 0.45, 0.58, 0.73, 0.88]      # trida vlevo, cisla zarovnana vpravo
     aligns = ["left"] + ["right"] * 5
     for xc, h, al in zip(xs_col, header, aligns):
-        ax.text(xc, 0.91, h, fontsize=9.5, fontweight="bold", color=TEXT, ha=al, va="bottom",
+        ax.text(xc, 0.9, h, fontsize=10, fontweight="bold", color=TEXT, ha=al, va="bottom",
                 transform=ax.transAxes)
-    ax.plot([0, 1], [0.89, 0.89], color=MUTED, linewidth=0.8, transform=ax.transAxes)
+    ax.plot([0, 0.9], [0.88, 0.88], color=MUTED, linewidth=0.8, transform=ax.transAxes)
     for c in range(k):
-        yy = 0.8 - 0.1 * c
+        yy = 0.76 - 0.13 * c
         if c == pred:
-            ax.add_patch(plt.Rectangle((-0.01, yy - 0.035), 1.02, 0.09, color=colors[c],
+            ax.add_patch(plt.Rectangle((-0.01, yy - 0.045), 0.91, 0.12, color=colors[c],
                                        alpha=0.15, transform=ax.transAxes, linewidth=0))
         vals = [names[c], _fmt(lp[c, 0], 2), _fmt(lp[c, 1], 2), _fmt(np.log(prior[c]), 3),
                 _fmt(jll[c], 2), _fmt_small(post[c])]
         for j, (xc, v) in enumerate(zip(xs_col, vals)):
             bold = j == 4 or (j in (1, 2) and fav[j - 1] == c)
-            ax.text(xc, yy, v, fontsize=9.5, color=TEXT, transform=ax.transAxes, ha=aligns[j],
+            ax.text(xc, yy, v, fontsize=10, color=TEXT, transform=ax.transAxes, ha=aligns[j],
                     fontweight="bold" if bold else "normal")
     order = np.argsort(jll)[::-1]
-    ax.text(0.0, 0.47,
-            f"Tučně: třída, kterou by zvolil příznak sám. Příznak 1 svědčí\n"
-            f"pro {names[fav[0]]}, příznak 2 pro {names[fav[1]]}; rozhodne součet\n"
-            f"jll = log P(c) + log p(x₁|c) + log p(x₂|c):  "
-            f"{_fmt(jll[order[0]], 2)} > {_fmt(jll[order[1]], 2)}.\n"
-            f"predict = argmax jll = {names[pred]} (podbarvený řádek).\n\n"
-            f"exp(jll) = P(c)·p(x | c) je hustota, ne pravděpodobnost.\n"
-            f"predict_proba normalizuje přes evidenci:\n"
-            f"log p(x) = log Σ exp(jll) = {_fmt(log_evidence, 3)},  "
+    ax.text(0.0, 0.3,
+            f"Tučně ve sloupcích příznaků: třída, kterou by zvolil příznak sám – příznak 1 "
+            f"svědčí pro {names[fav[0]]}, příznak 2 pro {names[fav[1]]}.\n"
+            f"Rozhodne součet jll = log P(c) + log p(x₁ | c) + log p(x₂ | c): "
+            f"{_fmt(jll[order[0]], 2)} > {_fmt(jll[order[1]], 2)}, "
+            f"predict = argmax jll = {names[pred]} (podbarvený řádek).\n"
+            f"exp(jll) = P(c)·p(x | c) je hustota, ne pravděpodobnost. predict_proba ji "
+            f"normalizuje přes evidenci:\n"
+            f"log p(x) = log Σ exp(jll) = {_fmt(log_evidence, 3)} (log-sum-exp), "
             f"P(c | x) = exp(jll − log p(x)).",
-            fontsize=9.3, color=TEXT, va="top", transform=ax.transAxes, linespacing=1.5)
-    _save(fig, "vybaveni_vzorku.png")
+            fontsize=9.8, color=TEXT, va="top", transform=ax.transAxes, linespacing=1.6)
+    ax.set_title("Kroky 3–5 – součet logaritmů (predict_joint_log_proba), argmax (predict) "
+                 "a normalizace (predict_proba)", fontsize=11, loc="left", color=TEXT,
+                 pad=16)
+    _save(fig, "vybaveni_3_vypocet.png")
 
 
 if __name__ == "__main__":

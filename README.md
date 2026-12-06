@@ -517,26 +517,32 @@ $\hat c = \arg\max_c \mathrm{jll}_c$.
 
 #### 5.1 Průchod jedním vzorkem
 
-![Klasifikace jednoho vzorku: výšky Gaussovek, součet logaritmů, argmax](docs/img/vybaveni_vzorku.png)
-
-Vybavení nového vzorku $\mathbf{x}$ probíhá v těchto krocích (obrázek
-ukazuje model naučený na všech 150 kosatcích a smyšlený nový květ):
+Vybavení nového vzorku $\mathbf{x}$ probíhá v těchto krocích. Obrázky
+ukazují model naučený na všech 150 kosatcích a smyšlený nový květ.
 
 1. **Výšky Gaussových křivek.** Pro každou třídu $c$ a každý příznak $f$ se
    naučená normální hustota vyhodnotí v hodnotě $x_f$; výsledkem je výška
-   křivky $p(x_f\mid c)$ v místě vzorku (vlevo). Jde o hustotu, nikoli
+   křivky $p(x_f\mid c)$ v místě vzorku. Jde o hustotu, nikoli
    pravděpodobnost, a může být větší než 1.
+
+   ![Krok 1: výšky Gaussových křivek v hodnotách příznaků](docs/img/vybaveni_1_hustoty.png)
+
 2. **Naivní předpoklad.** Výšky jednotlivých příznaků se vynásobí, v kódu
    se sečtou jejich logaritmy (`log_prob`). Ve dvou rozměrech je součin
    $p(x_1\mid c)\,p(x_2\mid c)$ výškou „kopce“ třídy $c$ v bodě
-   $\mathbf{x}$; vrstevnice kopce jsou elipsy rovnoběžné s osami (uprostřed).
+   $\mathbf{x}$; vrstevnice kopce jsou elipsy rovnoběžné s osami.
+
+   ![Krok 2: součin hustot jako výška 2D kopce třídy](docs/img/vybaveni_2_kopce.png)
+
 3. **Apriorní pravděpodobnost.** K součtu se přičte $\log P(c)$; vznikne
    $\mathrm{jll}_c(\mathbf{x})$, jeden sloupec matice z
-   `predict_joint_log_proba` (vpravo).
+   `predict_joint_log_proba`.
 4. **Rozhodnutí.** `predict` vybere třídu s největším $\mathrm{jll}_c$
    (pravidlo MAP z kapitoly 1.3); evidenci k tomu počítat netřeba.
 5. **Pravděpodobnosti.** `predict_proba` převede $\mathrm{jll}$ na
    $P(c\mid\mathbf{x})$ normalizací přes všechny třídy (kapitola 6).
+
+![Kroky 3–5: součet logaritmů, argmax a normalizace](docs/img/vybaveni_3_vypocet.png)
 
 Jednotlivé příznaky mohou svědčit pro různé třídy; o výsledku rozhoduje až
 součet logaritmů přes všechny příznaky.
