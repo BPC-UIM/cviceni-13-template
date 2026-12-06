@@ -165,7 +165,7 @@ class GaussianLikelihood(LikelihoodStrategy):
         # assert  Ověřte, že xc je matice np.ndarray (ndim == 2)
         # assert  Ověřte, že třída má alespoň jeden vzorek
         raise NotImplementedError(
-            "Úkol: doplnte GaussianLikelihood.fit -- stredni hodnota a rozptyl kazdeho "
+            "Ukol: doplnte GaussianLikelihood.fit -- stredni hodnota a rozptyl kazdeho "
             "priznaku jedne tridy (+ var_floor)."
         )
 
@@ -193,7 +193,7 @@ class GaussianLikelihood(LikelihoodStrategy):
         # assert  Ověřte, že strategie je naučená (mu_ a var_ nejsou None)
         # assert  Ověřte, že x má tvar (m, d) se stejným d jako mu_
         raise NotImplementedError(
-            "Úkol: doplnte GaussianLikelihood.log_prob -- log-hustota kazdeho priznaku "
+            "Ukol: doplnte GaussianLikelihood.log_prob -- log-hustota kazdeho priznaku "
             "a jejich soucet pres priznaky (naivni predpoklad)."
         )
 
@@ -230,6 +230,6 @@ def make_likelihood(name: str) -> LikelihoodStrategy:
         Pokud ``name`` neni v registru (hlaska vyjmenuje povolena jmena).
     """
     raise NotImplementedError(
-        "Úkol: doplnte make_likelihood -- tovarni funkce, ktera podle jmena z config.yaml "
+        "Ukol: doplnte make_likelihood -- tovarni funkce, ktera podle jmena z config.yaml "
         "vytvori novou strategii (registr v docstringu)."
     )

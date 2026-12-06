@@ -45,7 +45,7 @@ Description:
     Pokyny k vypracovani.
 
     Repozitar bezi v kazdem stavu. Dokud nejsou ukoly hotove, faze se
-    zastavi hlaskou [NENI HOTOVO] Úkol: ... a pipeline pokracuje dal;
+    zastavi hlaskou [NENI HOTOVO] Ukol: ... a pipeline pokracuje dal;
     faze zavisla na neuspesne fazi se ohlasi jako [PRESKOCENO]. Jina
     vyjimka z faze je [CHYBA IMPLEMENTACE], chyba pri priprave dat
     [CHYBA DAT]. Pipeline nikdy nekonci nezpracovanym tracebackem.

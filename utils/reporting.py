@@ -33,7 +33,7 @@ def report_not_done(exc: NotImplementedError) -> None:
     Parametry
     ---------
     exc : NotImplementedError
-        Vyjimka s textem ``Úkol: ...``.
+        Vyjimka s textem ``Ukol: ...``.
     """
     print(f"  [NENI HOTOVO] {exc}")
     print("  -> Tuto cast dokoncite v ramci ukolu; pipeline pokracuje dal.")

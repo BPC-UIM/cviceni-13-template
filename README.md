@@ -11,8 +11,8 @@ třídy. Klasifikace je pak přímou aplikací Bayesovy věty.
 
 Student implementuje celý model v NumPy: **gaussovskou strategii
 třídně podmíněného rozdělení** $p(\mathbf{x}\mid c)$ s tovární funkcí,
-**trénink** (odhad parametrů uzavřenými vzorci), **vybavení** přes sdružený
-logaritmus, **aposteriorní pravděpodobnosti** trikem log-sum-exp a **uložení
+**trénink** (odhad parametrů uzavřenými vzorci), **vybavení** (inferenci,
+tj. predikci třídy nového vzorku) přes sdružený logaritmus, **aposteriorní pravděpodobnosti** trikem log-sum-exp a **uložení
 modelu** do `.npz`. Dále implementuje **klasifikátor většinové třídy**
 (baseline) a metriky **accuracy** a **matici záměn** pro libovolný počet tříd.
 
@@ -174,7 +174,7 @@ python cviceni_13.py
 
 Pipeline je rozdělena do sedmi fází a **každá fáze má vlastní ošetření
 chyb**. Fáze, která narazí na nedokončený úkol, vypíše hlášku
-`[NENI HOTOVO] Úkol: …` a pipeline pokračuje další fází. Fáze, jejíž vstup
+`[NENI HOTOVO] Ukol: …` a pipeline pokračuje další fází. Fáze, jejíž vstup
 z předchozí fáze není k dispozici, vypíše `[PRESKOCENO]`. Jiná výjimka
 z vašeho kódu (nesplněný `assert`, chybný tvar pole) se vypíše jako
 `[CHYBA IMPLEMENTACE]` s typem chyby. Kontroly proti `scikit-learn` končí
@@ -347,18 +347,26 @@ nemění, čitatel třídy B se však zmenší a hranice se posune směrem k mé
 časté třídě B. Model pak přiřazuje třídě A i vzorky, které by při stejných
 apriorních pravděpodobnostech zařadil do třídy B.
 
-Stejný mechanismus určuje pozitivní prediktivní hodnotu diagnostického
-testu. Test se senzitivitou 90 % a specificitou 95 % má při prevalenci 1 %
-pozitivní prediktivní hodnotu přibližně 15 % (papírový příklad 1), mezi
-pacienty s příznaky onemocnění (prevalence 20 %) přibližně 82 %.
+Stejný mechanismus určuje pozitivní prediktivní hodnotu (PPV) diagnostického
+testu. Se senzitivitou $\mathrm{Se} = P(+\mid\text{nemoc})$, specificitou
+$\mathrm{Sp} = P(-\mid\text{zdravý})$ a prevalencí $\pi = P(\text{nemoc})$
+dává Bayesova věta
 
-![Screening 1000 pacientů: prevalence 1 %](docs/img/base_rate_screening.png)
+$$
+P(\text{nemoc}\mid +) = \frac{\mathrm{Se}\cdot\pi}{\mathrm{Se}\cdot\pi + (1-\mathrm{Sp})\,(1-\pi)}.
+$$
 
-Z 1000 vyšetřených osob je nemocných 10. Test z nich správně označí 9,
-současně však označí jako pozitivních 5 % z 990 zdravých osob, tedy
-přibližně 50. Mezi 59 pozitivními výsledky tak převažují zdravé osoby:
-nízká apriorní pravděpodobnost onemocnění převáží vysokou věrohodnost
-pozitivního výsledku.
+Při nízké prevalenci je člen $(1-\mathrm{Sp})(1-\pi)$ ve jmenovateli
+velký i pro přesný test a pozitivní prediktivní hodnota je nízká; s rostoucí
+prevalencí roste (papírový příklad 1).
+
+![Screening 1000 osob: prevalence 2 %](docs/img/base_rate_screening.png)
+
+Obrázek ukazuje 1000 vyšetřených osob při prevalenci 2 %, senzitivitě 95 %
+a specificitě 90 %. Nemocných je 20 a test z nich správně označí 19,
+současně však označí jako pozitivních 10 % z 980 zdravých osob, tedy 98.
+Mezi 117 pozitivními výsledky tak převažují zdravé osoby: nízká apriorní
+pravděpodobnost onemocnění převáží vysokou věrohodnost pozitivního výsledku.
 
 ---
 
@@ -442,7 +450,7 @@ a osy jeho elips sledují orientaci dat. Tentýž jev zobrazuje graf
 > znamená nezávislost pouze pro normální rozdělení. Na datové sadě Breast
 > Cancer (stejné rozdělení dat jako ve fázi B1) snižuje standardizace
 > a PCA průměrnou absolutní korelaci uvnitř tříd z 0,33 na 0,09, accuracy
-> naivního Bayese však klesne z 0,947 na 0,854, protože rozdělení hlavních
+> naivního Bayese však klesne přibližně o 9 procentních bodů, protože rozdělení hlavních
 > komponent uvnitř tříd se od normálního rozdělení odchyluje více než
 > rozdělení původních příznaků.
 
@@ -479,12 +487,14 @@ kde rozptyly se počítají přes **všechna** trénovací data (metoda
 
 ---
 
-### 5. Vybavení v logaritmech
+### 5. Vybavení (inference) v logaritmech
 
 Součin desítek hustot je velmi malé číslo. Na datech Breast Cancer klesá
-$\log P(c) + \log p(\mathbf{x}\mid c)$ až na hodnotu −2662, zatímco nejmenší
-kladné číslo v aritmetice `float64` je řádově $10^{-308}$; hodnota
-$e^{-2662}$ se proto zaokrouhlí na nulu (**podtečení**, *underflow*).
+$\log P(c) + \log p(\mathbf{x}\mid c)$ u vzorků vzdálených od středu třídy
+na stovky až tisíce záporných jednotek (nejmenší hodnotu vypíše fáze B1),
+zatímco nejmenší kladné číslo v aritmetice `float64` je řádově
+$10^{-308}$, tj. $e^{-708}$. Hustota $e^{\mathrm{jll}}$ s menším exponentem se
+proto zaokrouhlí na nulu (**podtečení**, *underflow*).
 Logaritmus je rostoucí funkce, zachovává polohu maxima a převádí součin na
 součet:
 
@@ -503,7 +513,33 @@ $\hat c = \arg\max_c \mathrm{jll}_c$.
 | naivní předpoklad | $\prod_f p(x_f\mid c)$ | $\sum_f \log p(x_f\mid c)$ |
 | čitatel Bayesovy věty | $P(c)\cdot p(\mathbf{x}\mid c)$ | $\log P(c) + \log p(\mathbf{x}\mid c)$ |
 | výběr třídy | $\arg\max$ | $\arg\max$ (stejný výsledek) |
-| rozsah hodnot (Breast Cancer, test) | $0$ až $\approx 10^{6}$, část hodnot podteče na 0 | $\approx -2662$ až $15$ |
+| rozsah hodnot | velmi malá čísla, pod $\approx 10^{-308}$ podtečou na 0 | běžná záporná i kladná čísla, bez podtečení |
+
+#### 5.1 Průchod jedním vzorkem
+
+![Klasifikace jednoho vzorku: výšky Gaussovek, součet logaritmů, argmax](docs/img/vybaveni_vzorku.png)
+
+Vybavení nového vzorku $\mathbf{x}$ probíhá v těchto krocích (obrázek
+ukazuje model naučený na všech 150 kosatcích a smyšlený nový květ):
+
+1. **Výšky Gaussových křivek.** Pro každou třídu $c$ a každý příznak $f$ se
+   naučená normální hustota vyhodnotí v hodnotě $x_f$; výsledkem je výška
+   křivky $p(x_f\mid c)$ v místě vzorku (vlevo). Jde o hustotu, nikoli
+   pravděpodobnost, a může být větší než 1.
+2. **Naivní předpoklad.** Výšky jednotlivých příznaků se vynásobí, v kódu
+   se sečtou jejich logaritmy (`log_prob`). Ve dvou rozměrech je součin
+   $p(x_1\mid c)\,p(x_2\mid c)$ výškou „kopce“ třídy $c$ v bodě
+   $\mathbf{x}$; vrstevnice kopce jsou elipsy rovnoběžné s osami (uprostřed).
+3. **Apriorní pravděpodobnost.** K součtu se přičte $\log P(c)$; vznikne
+   $\mathrm{jll}_c(\mathbf{x})$, jeden sloupec matice z
+   `predict_joint_log_proba` (vpravo).
+4. **Rozhodnutí.** `predict` vybere třídu s největším $\mathrm{jll}_c$
+   (pravidlo MAP z kapitoly 1.3); evidenci k tomu počítat netřeba.
+5. **Pravděpodobnosti.** `predict_proba` převede $\mathrm{jll}$ na
+   $P(c\mid\mathbf{x})$ normalizací přes všechny třídy (kapitola 6).
+
+Jednotlivé příznaky mohou svědčit pro různé třídy; o výsledku rozhoduje až
+součet logaritmů přes všechny příznaky.
 
 ---
 
@@ -515,8 +551,8 @@ $$
 P(c\mid\mathbf{x}) = \frac{e^{\mathrm{jll}_c}}{\sum_j e^{\mathrm{jll}_j}}.
 $$
 
-Přímý výpočet selže, jsou-li všechny hodnoty $\mathrm{jll}_j$ velmi záporné;
-například pro $(-1000, -1002)$ podtečou čitatel i jmenovatel na nulu
+Přímý výpočet selže, jsou-li všechny hodnoty $\mathrm{jll}_j$ velmi záporné
+(menší než přibližně $-745$): čitatel i jmenovatel podtečou na nulu
 a výsledek je $0/0$. Řešením je odečíst před umocněním řádkové maximum
 $m = \max_j \mathrm{jll}_j$:
 
@@ -560,23 +596,15 @@ plochy dvou tříd protínají a kde se mění barva obálky.
 | Trénink | jeden průchod daty, uzavřené vzorce | iterační optimalizace |
 | Předpoklady | tvar rozdělení, nezávislost příznaků uvnitř třídy | žádný předpoklad o rozdělení $\mathbf{x}$ |
 | Škálování příznaků | není potřeba (každý příznak má vlastní $\mu$ a $\sigma^2$) | nutné |
-| Malý počet trénovacích dat | vhodný (málo parametrů) | vyšší riziko přeučení |
+| Malý počet trénovacích dat | málo parametrů, stabilní odhad | více parametrů, vyšší riziko přeučení |
 | Přesnost při porušených předpokladech | nižší | obvykle vyšší |
 
-Výsledky na datech Breast Cancer (30 % testovacích dat, stratifikace,
-seed 42):
-
-| Model | Accuracy (test) |
-|:---|:---|
-| Baseline (většinová třída) | 0,626 |
-| Naivní Bayes (NumPy i `sklearn`) | 0,947 |
-| SVM RBF ($C = 1$, standardizované příznaky) | 0,977 |
-| MLP (32 neuronů, standardizované příznaky) | 0,971 |
-
-Naivní Bayes překonává baseline o více než 30 procentních bodů.
-Diskriminativní modely jsou o další 2–3 procentní body přesnější; vyžadují
-však iterační trénink, standardizaci příznaků a volbu hyperparametrů
-($C$, $\gamma$, architektura sítě).
+Výhoda generativního modelu při malém počtu trénovacích dat je obecná
+tendence, nikoli pravidlo: závisí na tom, jak dobře data splňují předpoklady
+modelu, a na konkrétní úloze se nemusí projevit. Fáze B3 porovná na datech
+Breast Cancer baseline, naivního Bayese, SVM a MLP. Diskriminativní modely
+bývají přesnější, vyžadují však iterační trénink, standardizaci příznaků
+a volbu hyperparametrů ($C$, $\gamma$, architektura sítě).
 
 ---
 
@@ -584,7 +612,8 @@ však iterační trénink, standardizaci příznaků a volbu hyperparametrů
 
 Baseline určuje accuracy modelu, který příznaky nevyužívá. Klasifikátor
 většinové třídy predikuje pro každý vzorek nejčastější třídu trénovacích
-dat. Na nevyvážených datech dosahuje vysoké accuracy (zde 0,626), přestože
+dat. Na nevyvážených datech dosahuje vysoké accuracy, rovné podílu
+většinové třídy, přestože
 nemá žádnou diagnostickou hodnotu: jeho senzitivita pro maligní nádory je
 nulová.
 
@@ -605,6 +634,14 @@ Diagonála obsahuje správně zařazené vzorky. Pro dvě třídy s pozitivní
 třídou na druhém místě má matice tvar
 $\begin{pmatrix}\mathrm{TN} & \mathrm{FP}\\ \mathrm{FN} & \mathrm{TP}\end{pmatrix}$
 jako v Cvičení 06.
+
+> **Pozor na pořadí tříd v části B.** V datové sadě Breast Cancer je
+> pozitivní třída (maligní) třídou 0, tedy na **prvním** místě. Matice
+> záměn ve fázi B1 (a v papírovém příkladu 6) má proto tvar
+> $\begin{pmatrix}\mathrm{TP} & \mathrm{FN}\\ \mathrm{FP} & \mathrm{TN}\end{pmatrix}$:
+> senzitivita je $C_{00} / (C_{00} + C_{01})$, specificita
+> $C_{11} / (C_{10} + C_{11})$. Význam buňky vždy určuje pořadí tříd
+> v `labels`, nikoli její poloha v matici.
 
 Funkce `confusion_matrix` v tomto cvičení pracuje s **libovolným počtem
 tříd a libovolnými značkami** (čísla $0, \dots, k-1$, hodnoty $\pm 1$
@@ -767,8 +804,17 @@ sekce, například
 
 Otevřete soubory `src/likelihood.py`, `src/gaussian_nb.py`,
 `src/baseline.py` a `src/metrics.py` a nahraďte všechny výskyty
-`raise NotImplementedError("Úkol: …")` funkčním kódem. Bloky implementujte
-v uvedeném pořadí; pipeline i testy na něm závisí.
+`raise NotImplementedError("Ukol: …")` funkčním kódem. Doporučené pořadí
+je pořadí bloků:
+
+- **Bloky I–IV** na sobě v pipeline závisejí (strategie → tovární funkce →
+  trénink → vybavení); fáze A2 a B1 proběhnou až po dokončení bloků I–III.
+- **Bloky V–VII** lze doplnit v libovolném pořadí. Fáze A3 však vedle
+  bloku IV potřebuje i metriky z bloku VII, fáze A4 blok V a fáze B2
+  baseline z bloku VI.
+- **Testy** jsou na pořadí nezávislé: testy třídy `GaussianNB` používají
+  vlastní referenční strategii (viz [Lokální testování](#lokální-testování)),
+  takže je lze splnit i před dokončením bloku I.
 
 Komentáře ve tvaru `# assert  Ověřte, že …` jsou **nápovědy pro validaci
 vstupů**. Napište na daná místa odpovídající příkazy `assert`; chrání před
@@ -900,6 +946,23 @@ Konstruktor, metoda `_var_floor` a vlastnosti `theta_` a `var_` jsou
 
 ### Blok V: Uložení a načtení — `src/gaussian_nb.py`
 
+> **Časté chyby v tomto bloku:**
+> - **Pole místo řetězce a čísla.** `np.load` vrací každý klíč jako pole
+>   NumPy, i skalár: `data["likelihood"]` je 0rozměrné pole, nikoli `str`.
+>   Volání `make_likelihood(data["likelihood"])` skončí chybou
+>   `TypeError: unhashable type`. Jméno strategie převeďte funkcí `str(...)`,
+>   `var_smoothing` funkcí `float(...)`.
+> - **Neuzavřený soubor.** `np.load` u `.npz` otevře soubor a ponechá ho
+>   otevřený; ve Windows pak nelze soubor přepsat ani smazat. Používejte
+>   `with np.load(path, allow_pickle=False) as data:` a všechna pole
+>   přečtěte uvnitř bloku `with`.
+> - **Objektová pole.** Ukládá-li se seznam strategií nebo slovník přímo,
+>   `np.savez` vytvoří objektové pole, které nelze načíst s
+>   `allow_pickle=False`. Ukládejte jen čísla a řetězce (jméno strategie,
+>   parametry poskládané `np.stack`).
+> - **Jedna strategie pro všechny třídy.** Továrna se volá pro každou třídu
+>   zvlášť, stejně jako ve `fit`.
+
 #### `save(path)`
 
 ```
@@ -913,12 +976,15 @@ Konstruktor, metoda `_var_floor` a vlastnosti `theta_` a `var_` jsou
 #### `load(path)` — `@classmethod`
 
 ```
-# 1. Ověřte (assert), že soubor existuje; data = np.load(path, allow_pickle=False).
-# 2. Továrna z uloženého jména:  factory = lambda: make_likelihood(name).
-# 3. model = cls(factory, smoothing); nastavte classes_ a class_prior_.
-# 4. Pro každou třídu i: strategie = factory();
-#    strategie.load_state_dict({key: data[f"lik_{key}"][i] for key in state_keys}).
-# 5. Vraťte model připravený k predict() bez nového tréninku.
+# 1. Ověřte (assert), že soubor existuje.
+# 2. with np.load(path, allow_pickle=False) as data:   (kroky 3–5 uvnitř bloku)
+# 3.   Továrna z uloženého jména:  name = str(data["likelihood"]);
+#      factory = lambda: make_likelihood(name).
+# 4.   model = cls(factory, float(data["smoothing"])); nastavte classes_
+#      a class_prior_.
+# 5.   Pro každou třídu i: strategie = factory();
+#      strategie.load_state_dict({key: data[f"lik_{key}"][i] for key in state_keys}).
+# 6. Vraťte model připravený k predict() bez nového tréninku.
 ```
 
 ---

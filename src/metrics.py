@@ -11,6 +11,9 @@ Matice zamen ``cm`` ma radky = skutecne tridy a sloupce = predikovane tridy
 
 Na diagonale jsou spravne zarazene vzorky, mimo ni zameny. Pro dve tridy
 s pozitivni tridou na druhem miste je to ``[[TN, FP], [FN, TP]]`` (jako v cv06).
+V breast cancer je ale pozitivni trida (maligni) tridou 0, tedy na PRVNIM
+miste, a matice ma tvar ``[[TP, FN], [FP, TN]]``: vyznam bunky urcuje
+poradi trid v ``labels``.
 """
 
 from __future__ import annotations
@@ -38,7 +41,7 @@ def accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     # assert  Ověřte, že y_true a y_pred mají stejný tvar
     # assert  Ověřte, že pole nejsou prázdná
     raise NotImplementedError(
-        "Úkol: doplnte accuracy -- podil vzorku, u kterych se predikce shoduje se skutecnosti."
+        "Ukol: doplnte accuracy -- podil vzorku, u kterych se predikce shoduje se skutecnosti."
     )
 
 
@@ -77,6 +80,6 @@ def confusion_matrix(y_true: np.ndarray, y_pred: np.ndarray,
     y_pred = np.asarray(y_pred)
     # assert  Ověřte, že y_true a y_pred mají stejný tvar
     raise NotImplementedError(
-        "Úkol: doplnte confusion_matrix -- matice (k, k), radky = skutecne tridy, "
+        "Ukol: doplnte confusion_matrix -- matice (k, k), radky = skutecne tridy, "
         "sloupce = predikovane, poradi trid podle labels."
     )

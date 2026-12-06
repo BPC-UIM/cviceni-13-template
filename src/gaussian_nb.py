@@ -124,7 +124,7 @@ class GaussianNB(BaseClassifier):
         # assert  Ověřte, že x je matice (ndim == 2)
         # assert  Ověřte, že y má tvar (n,) se stejným počtem vzorků jako x
         raise NotImplementedError(
-            "Úkol: doplnte GaussianNB.fit -- apriorni pravdepodobnosti trid a pro kazdou "
+            "Ukol: doplnte GaussianNB.fit -- apriorni pravdepodobnosti trid a pro kazdou "
             "tridu novou naucenou strategii z self.likelihood_factory."
         )
 
@@ -158,7 +158,7 @@ class GaussianNB(BaseClassifier):
         # assert  Ověřte, že model je natrénovaný (self.classes_ není None)
         # assert  Ověřte, že x je matice (ndim == 2)
         raise NotImplementedError(
-            "Úkol: doplnte GaussianNB.predict_joint_log_proba -- log P(c) + log p(x | c) "
+            "Ukol: doplnte GaussianNB.predict_joint_log_proba -- log P(c) + log p(x | c) "
             "pro kazdy vzorek a kazdou tridu, matice (m, k)."
         )
 
@@ -179,7 +179,7 @@ class GaussianNB(BaseClassifier):
             Predikovane tridy, tvar ``(m,)``.
         """
         raise NotImplementedError(
-            "Úkol: doplnte GaussianNB.predict -- trida s nejvyssim log P(c) + log p(x | c)."
+            "Ukol: doplnte GaussianNB.predict -- trida s nejvyssim log P(c) + log p(x | c)."
         )
 
     def predict_proba(self, x: np.ndarray) -> np.ndarray:
@@ -209,7 +209,7 @@ class GaussianNB(BaseClassifier):
             Tvar ``(m, k)``, kazdy radek ma soucet 1.
         """
         raise NotImplementedError(
-            "Úkol: doplnte GaussianNB.predict_proba -- normalizace sdruzenych logaritmu "
+            "Ukol: doplnte GaussianNB.predict_proba -- normalizace sdruzenych logaritmu "
             "na P(c | x) trikem log-sum-exp (odecteni radkoveho maxima)."
         )
 
@@ -257,7 +257,7 @@ class GaussianNB(BaseClassifier):
         # assert  Ověřte, že model je natrénovaný (self.classes_ není None)
         # assert  Ověřte, že path končí na .npz
         raise NotImplementedError(
-            "Úkol: doplnte GaussianNB.save -- ulozte naucene parametry do .npz "
+            "Ukol: doplnte GaussianNB.save -- ulozte naucene parametry do .npz "
             "(klice v docstringu)."
         )
 
@@ -267,9 +267,15 @@ class GaussianNB(BaseClassifier):
 
         Postup:
 
-        1. Overte, ze soubor existuje; nactete ho ``np.load(path, allow_pickle=False)``.
-        2. Z ulozeneho jmena ``name`` sestavte tovarnu: ``factory = lambda: make_likelihood(name)``.
-        3. Vytvorte ``cls(factory, smoothing)`` a nastavte ``classes_`` a ``class_prior_``.
+        1. Overte, ze soubor existuje; otevrete ho
+           ``with np.load(path, allow_pickle=False) as data:`` a kroky 2-4
+           provedte uvnitr bloku ``with`` (soubor se pak sam zavre).
+        2. Z ulozeneho jmena sestavte tovarnu: ``name = str(data["likelihood"])``,
+           ``factory = lambda: make_likelihood(name)``. Pozor: ``np.load`` vraci
+           i skalary jako pole -- bez ``str(...)`` skonci ``make_likelihood``
+           chybou ``TypeError: unhashable type``.
+        3. Vytvorte ``cls(factory, float(data["smoothing"]))`` a nastavte
+           ``classes_`` a ``class_prior_``.
         4. Pro kazdou tridu ``i`` vytvorte strategii z tovarny a nastavte jeji
            parametry ``load_state_dict({key: data[f"lik_{key}"][i] ...})``.
         5. Vratte instanci.
@@ -286,7 +292,7 @@ class GaussianNB(BaseClassifier):
         """
         # assert  Ověřte, že soubor path existuje
         raise NotImplementedError(
-            "Úkol: doplnte GaussianNB.load -- nactete .npz a sestavte z nej novou instanci "
+            "Ukol: doplnte GaussianNB.load -- nactete .npz a sestavte z nej novou instanci "
             "s tovarnou make_likelihood podle ulozeneho jmena."
         )
 

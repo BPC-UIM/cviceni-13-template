@@ -560,10 +560,10 @@ class TestPipelineUtils:
     def test_compare_models_survives_unfinished_model(self):
         class Unfinished(BaseClassifier):
             def fit(self, x, y):
-                raise NotImplementedError("Úkol: test")
+                raise NotImplementedError("Ukol: test")
 
             def predict(self, x):
-                raise NotImplementedError("Úkol: test")
+                raise NotImplementedError("Ukol: test")
 
         data = _bc()
         rows = compare_models({"unfinished": Unfinished(),
@@ -585,12 +585,12 @@ class TestPipelineUtils:
 
     def test_messages(self, capsys):
         banner("Faze X")
-        report_not_done(NotImplementedError("Úkol: neco"))
+        report_not_done(NotImplementedError("Ukol: neco"))
         report_skipped("duvod")
         report_check(True, "dobre", "spatne")
         report_check(False, "dobre", "spatne")
         out = capsys.readouterr().out
-        for tag in ("Faze X", "[NENI HOTOVO] Úkol: neco", "[PRESKOCENO] duvod",
+        for tag in ("Faze X", "[NENI HOTOVO] Ukol: neco", "[PRESKOCENO] duvod",
                     "[OK] dobre", "[CHYBA] spatne"):
             assert tag in out
 
